@@ -27,7 +27,9 @@ export default function InviteMemberCard() {
 
         <Select
           value={inviteRole}
-          onValueChange={(v) => setInviteRole(v as any)}
+          onValueChange={(v) => {
+            if (v === "editor" || v === "viewer") setInviteRole(v)
+          }}
         >
           <SelectTrigger className="w-32">
             <SelectValue />

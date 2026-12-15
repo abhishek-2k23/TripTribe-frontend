@@ -5,8 +5,9 @@ import { Badge } from "@/components/ui/badge"
 import { MoveRight } from "lucide-react"
 import useAuthStore from "@/store/useAuthStore"
 import useBudget from "@/hooks/useBudget"
+import type { Debt } from "@/contract"
 
-export default function DebtCard({ debt }: any) {
+export default function DebtCard({ debt }: { debt: Debt }) {
   const { settleExpense } = useBudget()
 
   const backendUser = useAuthStore((s) => s.backendUser)
@@ -19,7 +20,7 @@ export default function DebtCard({ debt }: any) {
         <div className="flex flex-col  items-center gap-1">
           <div className="flex ">
             <Avatar>
-              <AvatarImage src={debt.from.imageUrl} />
+              <AvatarImage src={debt.from.imageUrl ?? undefined} />
             </Avatar>
 
             <Badge className="bg-muted rounded-sm px-1 h-4 text-navy">
@@ -29,7 +30,7 @@ export default function DebtCard({ debt }: any) {
 
           <div className="pl-3">
             <Avatar>
-              <AvatarImage src={debt.to.imageUrl} />
+              <AvatarImage src={debt.to.imageUrl ?? undefined} />
             </Avatar>
           </div>
         </div>

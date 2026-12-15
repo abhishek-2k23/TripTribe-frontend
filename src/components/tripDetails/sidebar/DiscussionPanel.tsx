@@ -7,6 +7,7 @@ import { ChatInput } from "./ChatInput";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { MessageBubble } from "./MessageBubble";
+import { populated, refId } from "@/lib/refs";
 
 export default function DiscussionPanel() {
   const {
@@ -42,7 +43,7 @@ export default function DiscussionPanel() {
                   <MessageBubble 
                     key={msg._id} 
                     message={msg} 
-                    isMe={msg.sender._id === currentUser?._id} 
+                    isMe={refId(msg.sender) === currentUser?._id} 
                   />
                 ))}
                 
@@ -77,7 +78,7 @@ export default function DiscussionPanel() {
         {recentMessages.length > 0 ? (
           recentMessages.map((msg) => (
             <div key={msg._id} className="flex gap-2 items-start">
-               <span className="font-bold text-xs text-slate-800 shrink-0">{msg.sender?.name}:</span>
+               <span className="font-bold text-xs text-slate-800 shrink-0">{populated(msg.sender)?.name}:</span>
                <p className="text-xs text-slate-600 line-clamp-2">{msg.text}</p>
             </div>
           ))

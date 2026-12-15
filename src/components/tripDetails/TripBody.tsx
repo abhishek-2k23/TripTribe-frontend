@@ -17,6 +17,7 @@ import SettingsPage from "./tabs/Settings";
 import useAuthStore from "@/store/useAuthStore";
 import BudgetScreen from "./budget/dashboard/BudgetDashboard";
 import useBudgetStore from "@/store/useBudgetStore";
+import { refId } from "@/lib/refs";
 
 export default function TripBodyLayout() {
   const setActiveTab = useTripDetailsStore((state) => state.setActiveTab);
@@ -24,7 +25,7 @@ export default function TripBodyLayout() {
   const selectedTrip = useTripDetailsStore((state) => state.selectedTrip);
   const showSettleMentScreen = useBudgetStore((s) => s.showSettleMentScreen);
 
-  const member = selectedTrip?.members.filter((m) => m.user._id === backendUser?._id)[0];
+  const member = selectedTrip?.members.find((m) => refId(m.user) === backendUser?._id);
   console.log(selectedTrip, member);
   
   return (

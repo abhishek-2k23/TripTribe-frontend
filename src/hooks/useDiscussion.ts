@@ -1,13 +1,12 @@
-import { useApi } from "@/services/api"
+import { apiRoutes } from "@/contract"
+import { api } from "@/services/api"
 import useTripDetailsStore from "@/store/useTripDetails"
 import { useEffect, useRef, useState } from "react"
-import { socket } from "@/lib/socket"
+import { onSocketEvent, socket } from "@/lib/socket"
 import { useDiscussionStore } from "@/store/useDiscussionStore"
 import useAuthStore from "@/store/useAuthStore"
-import type { Message } from "@/types/discussion.types"
 
 const useDiscussion = () => {
-  const api = useApi()
   const currentUser = useAuthStore((s) => s.backendUser);
   const [inputText, setInputText] = useState("")
   const tripId = useTripDetailsStore((s) => s.selectedTripId)
@@ -49,7 +48,7 @@ const handleTyping = (e: React.ChangeEvent<HTMLInputElement>) => {
 const handleSendMessage = async () => {
   if (!inputText.trim()) return;
   try {
-    await api.post("/discussion/send", { tripId, text: inputText });
+    await api.call(apiRoutes.discussion.send, { body: { tripId, text: inputText } });
     setInputText("");
     
     // Clear typing status immediately on send
@@ -65,18 +64,22 @@ const handleSendMessage = async () => {
   // 1. Fetch History & Setup Sockets
   useEffect(() => {
     const fetchHistory = async () => {
-      const res:any = await api.get(`/discussion/${tripId}`);
-      setMessages(res.data);
+      try {
+        const res = await api.call(apiRoutes.discussion.list, { params: { tripId } });
+        setMessages(res.data);
+      } catch (e) {
+        console.error(e);
+      }
     };
 
     if (tripId) fetchHistory();
 
-    socket.on("new_discussion_message", (msg: Message) => addMessage(msg));
-    socket.on("user_typing", ({ userName, isTyping }) => updateTypingStatus(userName, isTyping));
+    const offMessage = onSocketEvent("new_discussion_message", (msg) => addMessage(msg));
+    const offTyping = onSocketEvent("user_typing", ({ userName, isTyping }) => updateTypingStatus(userName, isTyping));
 
     return () => {
-      socket.off("new_discussion_message");
-      socket.off("user_typing");
+      offMessage();
+      offTyping();
     };
   }, [tripId]);
 

@@ -1,7 +1,6 @@
 import { Routes, Route, Navigate } from "react-router-dom";
 import Hero from "./page/Hero";
 import SignIn from "./page/SignIn";
-import SSOCallback from "./page/SSOCallback";
 import ProtectedLayout from "./components/layout/ProtectedLayout";
 import MyTrips from "./page/MyTrip";
 import CheckLists from "./page/CheckLists";
@@ -23,7 +22,6 @@ function App() {
         <Route path="/" element={<Hero />} />
         <Route path="/signin" element={<SignIn />} />
         <Route path="/signup" element={<Navigate to="/signin" />} />
-        <Route path="/sso-callback" element={<SSOCallback />} />
 
         {/* Public legal pages — store listings link here, so no sign-in required */}
         <Route path="/privacy" element={<LegalPage document={PRIVACY_POLICY} />} />

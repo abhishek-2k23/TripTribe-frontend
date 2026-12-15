@@ -1,10 +1,12 @@
+import type { TripRole } from "@/contract"
 
+/** A trip member flattened for the settings form (from the contract's TripMember). */
 export interface Member {
   _id: string
-  name: string
-  email: string
-  imageUrl?: string
-  role: "owner" | "editor" | "viewer"
+  name: string | null
+  email: string | null
+  imageUrl: string | null
+  role: TripRole
 }
 
 export interface TripSettingsState {
@@ -27,8 +29,8 @@ export interface TripSettingsState {
   isDeletingMember: string | null;
   setDeletingMember: (userId: string | null) => void;
   setTripName: (v:string)=>void
-  setStartDate: (v:Date)=>void
-  setEndDate: (v:Date)=>void
+  setStartDate: (v:Date | null)=>void
+  setEndDate: (v:Date | null)=>void
   setCoverImage: (v:{url: string, public_id: string})=>void
   setTripDescription: (v:string) => void
   setTripLocation: (v:string) => void

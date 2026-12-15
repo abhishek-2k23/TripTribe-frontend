@@ -1,9 +1,12 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Receipt, Calendar, Share2 } from "lucide-react";
+import type { Expense } from "@/contract";
+import { populated } from "@/lib/refs";
 
-export function ExpenseDetailSidebar({ expense }: { expense: any }) {
+export function ExpenseDetailSidebar({ expense }: { expense: Expense | null }) {
   if (!expense) return null;
+  const paidBy = populated(expense.paidBy);
 
   return (
     <div className="bg-[#0f172a] text-white rounded-3xl p-6 shadow-xl space-y-6">
@@ -47,11 +50,11 @@ export function ExpenseDetailSidebar({ expense }: { expense: any }) {
           <div className="flex items-center justify-between group">
             <div className="flex items-center gap-3">
               <Avatar className="h-8 w-8 border border-orange-500/50">
-                <AvatarImage src={expense.paidBy?.imageUrl} />
-                <AvatarFallback className="bg-slate-800">{expense.paidBy?.name?.[0]}</AvatarFallback>
+                <AvatarImage src={paidBy?.imageUrl ?? undefined} />
+                <AvatarFallback className="bg-slate-800">{paidBy?.name?.[0]}</AvatarFallback>
               </Avatar>
               <div>
-                <p className="text-sm font-medium">{expense.paidBy?.name} (You)</p>
+                <p className="text-sm font-medium">{paidBy?.name} (You)</p>
                 <p className="text-[10px] text-orange-400">Paid full amount</p>
               </div>
             </div>
@@ -59,15 +62,15 @@ export function ExpenseDetailSidebar({ expense }: { expense: any }) {
           </div>
 
           {/* 2. Show the people who owe (SplitDetails) */}
-          {expense.splitDetails.map((item: any, index: number) => (
+          {expense.splitDetails.map((item, index) => (
             <div key={index} className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <Avatar className="h-8 w-8 border border-slate-700">
-                  <AvatarImage src={item.user?.imageUrl} />
-                  <AvatarFallback className="bg-slate-800">{item.user?.name?.[0]}</AvatarFallback>
+                  <AvatarImage src={populated(item.user)?.imageUrl ?? undefined} />
+                  <AvatarFallback className="bg-slate-800">{populated(item.user)?.name?.[0]}</AvatarFallback>
                 </Avatar>
                 <div>
-                  <p className="text-sm font-medium">{item.user?.name}</p>
+                  <p className="text-sm font-medium">{populated(item.user)?.name}</p>
                   <p className="text-[10px] text-slate-500">
                     {item.isSettled ? "Settled" : "Owes you"}
                   </p>

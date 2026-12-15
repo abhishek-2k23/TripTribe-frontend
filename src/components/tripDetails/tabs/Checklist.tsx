@@ -12,6 +12,7 @@ import useTripDetailsStore from "@/store/useTripDetails"
 import useChecklist from "@/hooks/useChecklist"
 import { ChecklistSkeleton } from "@/components/shimmerUI/ChecklistShimmer"
 import useAuthStore from "@/store/useAuthStore"
+import { populated, refId } from "@/lib/refs"
 
 export default function Checklist() {
   const user = useAuthStore((s) => s.backendUser);
@@ -61,7 +62,7 @@ export default function Checklist() {
             
             // Safe progress calculation
             const myCompletedCount = items.filter((item) =>
-              item?.completedBy?.some((u) => u?._id === user?._id)
+              item.completedBy.some((u) => refId(u) === user?._id)
             ).length;
             
             const progress = totalItems > 0 ? (myCompletedCount / totalItems) * 100 : 0;
@@ -79,7 +80,7 @@ export default function Checklist() {
                     if (!item) return null; // Avoid crashing on null items
 
                     const completedBy = item.completedBy || [];
-                    const isCheckedByMe = completedBy.some((u) => u?._id === user?._id);
+                    const isCheckedByMe = completedBy.some((u) => refId(u) === user?._id);
 
                     return (
                       <div key={item._id} className="flex items-center justify-between gap-4 group">
@@ -97,14 +98,17 @@ export default function Checklist() {
 
                         {/* Safe Avatar Stack */}
                         <div className="flex -space-x-2 shrink-0 p-1">
-                          {completedBy.slice(0, 3).map((member) => (
-                            <Avatar key={member?._id} className="h-6 w-6 border-2 border-background ring-1 ring-black/5">
-                              <AvatarImage src={member?.imageUrl} alt={member?.name} />
+                          {completedBy.slice(0, 3).map((ref) => {
+                            const member = populated(ref)
+                            return (
+                            <Avatar key={refId(ref)} className="h-6 w-6 border-2 border-background ring-1 ring-black/5">
+                              <AvatarImage src={member?.imageUrl ?? undefined} alt={member?.name ?? undefined} />
                               <AvatarFallback className="text-[10px] bg-slate-200">
                                 {member?.name?.[0] || "?"}
                               </AvatarFallback>
                             </Avatar>
-                          ))}
+                            )
+                          })}
                           {completedBy.length > 3 && (
                             <div className="h-6 w-6 rounded-full bg-slate-100 border-2 border-background flex items-center justify-center text-[10px] font-bold text-slate-500">
                               +{completedBy.length - 3}

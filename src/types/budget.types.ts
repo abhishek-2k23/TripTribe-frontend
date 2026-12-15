@@ -1,66 +1,33 @@
-export interface BudgetCategories {
-  Food: number
-  Transport: number
-  Activities: number
-  Hotel: number
-  Shopping: number
-  Other: number
-}
+// Client-only state for the budget screens. API data uses the contract's types (@/contract).
+import type {
+  BudgetCategories,
+  BudgetDashboard,
+  Debt,
+  DebtSummary,
+  Expense,
+  ExpenseCategory,
+  TravelerBalance,
+} from "@/contract"
 
+/** The "Edit Budget" form; sent as `PATCH /trips/:tripId/budget`. */
 export interface BudgetForm {
   total: number
   categories: BudgetCategories
 }
+
+/** The "Add Expense" form; its contract fields are sent as `POST /expenses/add/:tripId`. */
 export interface ExpenseForm {
   amount: number
   title: string
-  category: string
+  category: ExpenseCategory
+  /** Not part of AddExpenseBody: the server dates an expense itself. */
   date: Date | null
+  /** A trip member's user id; empty means the signed-in user. */
   paidBy: string
   participants: string[]
   splitEqually: boolean
+  /** Not part of AddExpenseBody: the server doesn't store it. */
   notes: string
-}
-
-export interface Expense {
-  _id: string
-  title: string
-  category: string
-  expenseDate: string
-  paidBy: {
-    imageUrl?: string
-    name: string
-  }
-  participants: any[]
-  amount: number
-}
-export interface DashboardCategory {
-  category: string
-  spent: number
-  limit: number
-  percentage: number
-}
-
-export interface BudgetDashboardData {
-  totalBudget: number
-  totalSpent: number
-  remaining: number
-  utilization: number
-  categories: DashboardCategory[]
-  recentExpenses: Expense[]
-}
-
-export interface Debt {
-  from: any
-  to: any
-  amount: number
-  title: string
-  expenseId: string
-}
-
-export interface TravelerBalance {
-  user: any
-  balance: number
 }
 
 export interface BudgetState {
@@ -83,7 +50,7 @@ export interface BudgetState {
   setBudgetTotal: (amount: number) => void
   setCategoryBudget: (category: keyof BudgetCategories, amount: number) => void
   resetBudgetForm: () => void
-  addExpenseToDashboard: (v: any) => void
+  addExpenseToDashboard: (v: Expense) => void
   /* ------------------------
      EXPENSE FORM
   -------------------------*/
@@ -92,7 +59,7 @@ export interface BudgetState {
 
   setAmount: (v: number) => void
   setTitle: (v: string) => void
-  setCategory: (v: string) => void
+  setCategory: (v: ExpenseCategory) => void
   setDate: (v: Date | null) => void
   setPaidBy: (v: string) => void
   setParticipants: (v: string[]) => void
@@ -110,10 +77,10 @@ export interface BudgetState {
   debts: Debt[]
   travelerBalances: TravelerBalance[]
 
-  dashboard: BudgetDashboardData | null
-  setDashboardData: (data: BudgetDashboardData) => void
+  dashboard: BudgetDashboard | null
+  setDashboardData: (data: BudgetDashboard) => void
 
-  setBudgetData: (data: any) => void
+  setBudgetData: (data: DebtSummary) => void
 
   /* ------------------------
      LOADING STATE

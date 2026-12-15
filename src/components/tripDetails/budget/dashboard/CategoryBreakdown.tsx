@@ -1,6 +1,7 @@
 import { Progress } from "@/components/ui/progress";
+import type { BudgetCategoryStat } from "@/contract";
 
-export function CategoryBreakdown({ categories }: { categories: any[] }) {
+export function CategoryBreakdown({ categories }: { categories: BudgetCategoryStat[] }) {
 
     if(!CategoryBreakdown){
         return <div>NO category</div>

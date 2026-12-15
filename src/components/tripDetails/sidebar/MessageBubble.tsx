@@ -1,5 +1,6 @@
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import type { Message } from "@/types/discussion.types";
+import type { Message } from "@/contract";
+import { populated } from "@/lib/refs";
 import { format, isValid } from "date-fns";
 
 interface MessageBubbleProps {
@@ -13,8 +14,9 @@ export function MessageBubble({ message, isMe }: MessageBubbleProps) {
   const formattedTime = isValid(date) ? format(date, "hh:mm a") : "";
 
   // Safety check for Sender
-  const senderName = message.sender?.name || "Unknown User";
-  const senderImage = message.sender?.imageUrl;
+  const sender = populated(message.sender);
+  const senderName = sender?.name || "Unknown User";
+  const senderImage = sender?.imageUrl ?? undefined;
   const initials = senderName.charAt(0).toUpperCase();
 
   return (

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import useBudgetStore from "@/store/useBudgetStore";
 import useBudget from "@/hooks/useBudget";
+import { BUDGET_CATEGORIES } from "@/contract";
 
 export function BudgetFormModal() {
   const { 
@@ -22,7 +23,7 @@ export function BudgetFormModal() {
   
   const { handleUpdateBudget, isUpdating } = useBudget();
 
-  const categories = Object.keys(budgetForm.categories);
+  const categories = BUDGET_CATEGORIES;
 
   return (
     <Dialog open={budgetModal} onOpenChange={closeBudgetModal}>
@@ -57,8 +58,8 @@ export function BudgetFormModal() {
                   id={cat}
                   type="number"
                   min="0"
-                  value={budgetForm.categories[cat as keyof typeof budgetForm.categories]}
-                  onChange={(e) => setCategoryBudget(cat as keyof typeof budgetForm.categories, Number(e.target.value))}
+                  value={budgetForm.categories[cat]}
+                  onChange={(e) => setCategoryBudget(cat, Number(e.target.value))}
                   className="rounded-xl"
                 />
               </div>

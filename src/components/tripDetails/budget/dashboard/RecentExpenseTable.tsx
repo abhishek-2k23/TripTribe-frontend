@@ -8,6 +8,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import useBudgetStore from "@/store/useBudgetStore";
+import { populated, refId } from "@/lib/refs";
 
 export function RecentExpensesTable() {
   const expenses = useBudgetStore((state) => state.dashboard?.recentExpenses || []);
@@ -78,18 +79,18 @@ export function RecentExpensesTable() {
               {/* Paid By Avatar */}
               <TableCell>
                 <Avatar className="h-8 w-8 border-2 border-white ring-1 ring-slate-100">
-                  <AvatarImage src={exp.paidBy?.imageUrl} />
-                  <AvatarFallback>{exp.paidBy?.name?.[0]}</AvatarFallback>
+                  <AvatarImage src={populated(exp.paidBy)?.imageUrl ?? undefined} />
+                  <AvatarFallback>{populated(exp.paidBy)?.name?.[0]}</AvatarFallback>
                 </Avatar>
               </TableCell>
 
               {/* Split Avatar Stack */}
               <TableCell>
                 <div className="flex -space-x-2">
-                  {exp.participants.slice(0, 2).map((p: any) => (
-                    <Avatar key={p._id} className="h-7 w-7 border-2 border-white">
-                      <AvatarImage src={p.imageUrl} />
-                      <AvatarFallback className="text-[8px]">{p.name?.[0]}</AvatarFallback>
+                  {exp.participants.slice(0, 2).map((p) => (
+                    <Avatar key={refId(p)} className="h-7 w-7 border-2 border-white">
+                      <AvatarImage src={populated(p)?.imageUrl ?? undefined} />
+                      <AvatarFallback className="text-[8px]">{populated(p)?.name?.[0]}</AvatarFallback>
                     </Avatar>
                   ))}
                   {exp.participants.length > 2 && (

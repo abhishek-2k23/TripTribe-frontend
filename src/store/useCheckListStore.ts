@@ -1,29 +1,11 @@
 import { create } from 'zustand';
-
-interface ChecklistItem {
-  _id: string;
-  title: string;
-  
-  completedBy: {
-    _id: string;
-    name: string;
-    imageUrl: string;
-  }[];
-}
-
-export interface Category {
-  _id: string;
-  name: string;
-  items: ChecklistItem[];
-}
-
-
+import type { ChecklistCategory, ChecklistItem } from '@/contract';
 
 interface ChecklistState {
-  checklists: Category[];
+  checklists: ChecklistCategory[];
   isLoading: boolean;
 
-  setChecklist: (v: Category[]) => void
+  setChecklist: (v: ChecklistCategory[]) => void
   setLoading: (v: boolean) => void
   updateChecklistItem: (categoryId: string, itemId: string, updatedItem: ChecklistItem) => void;
 }

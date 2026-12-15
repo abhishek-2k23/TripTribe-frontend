@@ -1,6 +1,6 @@
 import { create } from "zustand"
 import useMyTripStore from "./useMyTrip"
-import type { Trip } from "@/types/trip.types"
+import type { Trip } from "@/contract"
 
 interface TripDetailsState {
   activeTab: string

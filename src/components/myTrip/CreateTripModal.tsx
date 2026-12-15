@@ -4,7 +4,7 @@ import AppModal from "../common/AppModal"
 import { Input } from "../ui/input"
 import { Textarea } from "../ui/textarea"
 import { Button } from "../ui/button"
-import useMyTrips from "@/hooks/useMyTrips"
+import useMyTrips, { type CreateTripForm } from "@/hooks/useMyTrips"
 interface CreateTripModalProps {
   open: boolean
   onClose: () => void
@@ -14,13 +14,13 @@ export default function CreateTripModal({
   open,
   onClose,
 }: CreateTripModalProps) {
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<CreateTripForm>({
     name: "",
     location: "",
     description: "",
     startDate: "",
     endDate: "",
-    image: null as File | null,
+    image: null,
   })
   const {createTrip} = useMyTrips();
 
@@ -32,12 +32,11 @@ export default function CreateTripModal({
   }
 
   const handleImageChange = (e: ChangeEvent<HTMLInputElement>) => {
-    if (e.target.files) {
-      setFormData((prev) => ({
-        ...prev,
-        image: e.target.files![0],
-      }))
-    }
+    const file = e.target.files?.[0] ?? null
+    setFormData((prev) => ({
+      ...prev,
+      image: file,
+    }))
   }
 
   const handleSubmit = (e: FormEvent) => {

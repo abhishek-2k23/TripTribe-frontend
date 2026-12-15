@@ -5,6 +5,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { useFileActions } from "@/hooks/useFile";
 import { useFileStore } from "@/store/useFileStore";
+import { FILE_CATEGORIES } from "@/contract";
+import { isOneOf } from "@/lib/refs";
 
 export function FileDetailDialog() {
   const { isDialogOpen, setDialogOpen, setFileNotes, fileInfo, setFileCategory, setFileName} = useFileStore();
@@ -16,10 +18,16 @@ export function FileDetailDialog() {
         <DialogHeader><DialogTitle>File Details</DialogTitle></DialogHeader>
         <div className="space-y-4 py-4">
           <Input value={fileInfo.name} onChange={(e) => setFileName(e.target.value)} placeholder="File Name" />
-          <Select onValueChange={setFileCategory} defaultValue="Other">
+          <Select
+            value={fileInfo.category}
+            onValueChange={(v) => {
+              if (isOneOf(FILE_CATEGORIES, v)) setFileCategory(v)
+            }}
+          >
             <SelectTrigger><SelectValue placeholder="Category" /></SelectTrigger>
             <SelectContent>
-              {["Bookings", "Tickets", "Photos", "Guides", "DOCUMENTS", "TEXT"].map(cat => (
+              {/* The server accepts only the contract's categories. */}
+              {FILE_CATEGORIES.map(cat => (
                 <SelectItem key={cat} value={cat} className="bg-card">{cat}</SelectItem>
               ))}
             </SelectContent>

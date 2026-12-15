@@ -66,7 +66,7 @@ Planning trips with a group often involves fragmented spreadsheets and messy cha
 * **Core:** React 19 (Vite) & TypeScript.
 * **State Management:** Zustand (with persistent storage).
 * **UI & Styling:** Tailwind CSS, Shadcn UI, Framer Motion.
-* **Authentication:** Clerk Auth.
+* **Authentication:** Email and password, against the backend's own `/api/auth` routes.
 * **Real-time:** Socket.io-client.
 
 ### Backend (Overview)
@@ -81,7 +81,7 @@ Planning trips with a group often involves fragmented spreadsheets and messy cha
 ### Prerequisites
 * Node.js (v18 or higher)
 * npm, yarn, or pnpm
-* A Clerk account for API keys
+* The backend running (copy `.env.example` to `.env` and point `VITE_API_URL` at it)
 
 ### Installation
 

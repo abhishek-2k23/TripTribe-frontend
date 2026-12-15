@@ -3,7 +3,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Button } from "@/components/ui/button";
 import { UploadCloud, ImageIcon, Loader2} from "lucide-react";
 import { toast } from "react-hot-toast";
-import { useApi } from "@/services/api";
+import { apiRoutes } from "@/contract";
+import { api, errorMessage } from "@/services/api";
 
 interface CoverImageDialogProps {
   currentCover?: string;
@@ -15,7 +16,6 @@ export function CoverImageDialog({ currentCover, onUpdate }: CoverImageDialogPro
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const api = useApi();
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -33,12 +33,8 @@ export function CoverImageDialog({ currentCover, onUpdate }: CoverImageDialogPro
 
     try {
       // 1. Upload to your existing raw-upload route
-      const formData = new FormData();
-      formData.append("file", selectedFile);
-      
-      // Assuming 'api' is your useApi hook instance
       // `scope=public`: a cover image is stored on the trip and read for its lifetime.
-      const res: any = await api.post("/files/upload-raw?scope=public", formData);
+      const res = await api.call(apiRoutes.files.uploadRaw, { file: selectedFile, query: { scope: "public" } });
       const newCloudinaryUrl = res.data.url;
 
       // 2. Call the update function passed from Settings page
@@ -47,8 +43,8 @@ export function CoverImageDialog({ currentCover, onUpdate }: CoverImageDialogPro
       toast.success("Cover updated!", { id: toastId });
       setIsOpen(false);
       setSelectedFile(null);
-    } catch (error:any) {
-      toast.error(error?.message|| "Failed to update cover", { id: toastId });
+    } catch (error) {
+      toast.error(errorMessage(error, "Failed to update cover"), { id: toastId });
     } finally {
       setIsUploading(false);
     }

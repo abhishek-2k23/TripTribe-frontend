@@ -69,30 +69,32 @@ const useBudgetStore = create<BudgetState>((set, get) => ({
   if (!state.dashboard) return state;
 
   const data = state.dashboard;
-  const amount = Number(newExpense.amount);
+  const amount = newExpense.amount;
 
-  // 2. Recalculate global totals
-  const newTotalSpent = (data.totalSpent || 0) + amount;
-  const newRemaining = (data.totalBudget || 0) - newTotalSpent;
+  // 2. Recalculate global totals, the way the server does (contract BudgetDashboard)
+  const newTotalSpent = data.totalSpent + amount;
+  // Never below zero, as the server reports it.
+  const newRemaining = Math.max(0, data.totalBudget - newTotalSpent);
   const newUtilization = data.totalBudget > 0 
     ? (newTotalSpent / data.totalBudget) * 100 
     : 0;
 
   const updatedCategories = data.categories.map((cat) => {
     
-    if (cat.category.toLowerCase() === newExpense.category.toLowerCase()) {
-      const updatedSpent = (cat.spent || 0) + amount;
+    if (cat.category === newExpense.category) {
+      const updatedSpent = cat.spent + amount;
       return {
         ...cat,
         spent: updatedSpent,
-        
-        percentage: cat.limit > 0 ? (updatedSpent / cat.limit) * 100 : 0,
+        // Clamped to 0..100, as the server reports it.
+        percentage: cat.limit > 0 ? Math.min(100, (updatedSpent / cat.limit) * 100) : 0,
       };
     }
     return cat;
   });
 
-  const updatedRecent = [newExpense, ...(data.recentExpenses || [])].slice(0, 10);
+  // The server sends at most five recent expenses.
+  const updatedRecent = [newExpense, ...data.recentExpenses].slice(0, 5);
 
   // 5. Return the update to the 'dashboard' key
   return {
@@ -102,7 +104,7 @@ const useBudgetStore = create<BudgetState>((set, get) => ({
       remaining: newRemaining,
       utilization: newUtilization,
       categories: updatedCategories,
-      recentExpenses: updatedRecent as [], 
+      recentExpenses: updatedRecent,
     }
   };
 }),

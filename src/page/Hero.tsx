@@ -3,13 +3,11 @@ import Features from "@/components/hero/Features";
 import Footer from "@/components/hero/Footer";
 import Main from "@/components/hero/Main";
 import Navbar from "@/components/hero/Navbar";
-import { useUser } from "@clerk/clerk-react";
+import useAuthStore from "@/store/useAuthStore";
 import { Navigate } from "react-router-dom";
 
 const Index = () => {
-   const { isSignedIn, isLoaded } = useUser();
-
-  if (!isLoaded) return null;
+  const isSignedIn = useAuthStore((s) => s.status === "signedIn");
 
   if (isSignedIn) {
     return <Navigate to="/home" replace />;

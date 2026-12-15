@@ -1,4 +1,6 @@
-export function BudgetSummary({ data }: { data: any }) {
+import type { BudgetDashboard } from "@/contract";
+
+export function BudgetSummary({ data }: { data: BudgetDashboard | null }) {
     console.log(data);
     if(!data){
         return <div> No summary </div>

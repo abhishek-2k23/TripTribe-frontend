@@ -1,5 +1,5 @@
 import { useEffect } from "react"
-import { socket } from "@/lib/socket"
+import { onSocketEvent, socket } from "@/lib/socket"
 import toast from "react-hot-toast"
 import { useItineraryStore } from "@/store/useItineraryStore"
 import { useChecklistStore } from "@/store/useCheckListStore"
@@ -8,17 +8,17 @@ import useTripDetailsStore from "@/store/useTripDetails"
 import useMyTripStore from "@/store/useMyTrip"
 import useBudgetStore from "@/store/useBudgetStore"
 import { useDiscussionStore } from "@/store/useDiscussionStore"
+import { populated, refId } from "@/lib/refs"
 
 const useWebSocketEmmits = () => {
   const tripId = useTripDetailsStore((s) => s.selectedTripId)
-  const addTrip = useMyTripStore((s) => s.addTrip)
+  const updateTrip = useMyTripStore((s) => s.updateTrip)
   const syncDayPlan = useItineraryStore((s) => s.syncDayPlan)
   const removeActivityLocally = useItineraryStore(
     (s) => s.removeActivityLocally,
   )
   const updateChecklistItem = useChecklistStore((s) => s.updateChecklistItem)
   const setChecklist = useChecklistStore((s) => s.setChecklist)
-  const user = useAuthStore((s) => s.backendUser)
   const addExpenseToDashboard = useBudgetStore((s) => s.addExpenseToDashboard)
   const addMessage = useDiscussionStore((s) => s.addMessage);
   const setTyping = useDiscussionStore((s) => s.updateTypingStatus);
@@ -27,78 +27,78 @@ const useWebSocketEmmits = () => {
     if (!tripId) return
     socket.connect()
 
-    socket.on("connect", () => {
-      // 2. Join the specific Room immediately
+    // Join the specific Room immediately (and again after every reconnect)
+    const joinRoom = () => {
       socket.emit("join_trip", tripId)
-    })
+    }
+    socket.on("connect", joinRoom)
 
-    
+    const offs = [
+      // Someone joined a trip this user is already in: refresh it with the new roster.
+      onSocketEvent("member_joined", ({ populatedTrip }) => {
+        updateTrip(populatedTrip)
+        if (populatedTrip._id === useTripDetailsStore.getState().selectedTripId) {
+          useTripDetailsStore.getState().setSelectedTrip(populatedTrip)
+        }
+      }),
 
-    socket.on("member_joined", (populatedTrip) => {
-      addTrip(populatedTrip)
+      onSocketEvent("activity_added", (dayPlan) => {
+        syncDayPlan(dayPlan)
+      }),
+      onSocketEvent("activity_updated", (dayPlan) => {
+        syncDayPlan(dayPlan)
+      }),
 
-    })
+      // Listen for Deletions
+      onSocketEvent("activity_deleted", ({ itineraryId, activityId }) => {
+        removeActivityLocally(itineraryId, activityId)
+      }),
 
-    socket.on("activity_added", (dayPlan) => {
-      syncDayPlan(dayPlan)
-    })
-    socket.on("activity_updated", (dayPlan) => {
-      syncDayPlan(dayPlan)
-    })
+      onSocketEvent("checklist_updated", (updatedCategories) => {
+        // Replace the local checklist state with the fresh categories from backend
+        setChecklist(updatedCategories)
 
-    // Listen for Deletions
-    socket.on("activity_deleted", ({ itineraryId, activityId }) => {
-      removeActivityLocally(itineraryId, activityId)
-    })
+        toast.success("Checklist updated!")
+      }),
 
-    socket.on("checklist_updated", (updatedCategories) => {
+      onSocketEvent("task_toggled", ({ categoryId, itemId, updatedItem }) => {
+        updateChecklistItem(categoryId, itemId, updatedItem)
 
-      // Replace the local checklist state with the fresh categories from backend
-      setChecklist(updatedCategories)
+        const lastRef = updatedItem.completedBy[updatedItem.completedBy.length - 1]
 
-      toast.success("Checklist updated!")
-    })
+        // Read at event time, so a late-loading user doesn't reconnect the socket.
+        const userId = useAuthStore.getState().backendUser?._id
+        if (lastRef !== undefined && refId(lastRef) !== userId) {
+          toast.success(`${populated(lastRef)?.name} completed: ${updatedItem.title}`)
+        }
+      }),
 
-    socket.on("task_toggled", ({ categoryId, itemId, updatedItem }) => {
+      onSocketEvent("expense_added", (newExpense) => {
+        addExpenseToDashboard(newExpense)
 
-      updateChecklistItem(categoryId, itemId, updatedItem)
+        toast.success(`New expense: ${newExpense.title} (${newExpense.amount})`)
+      }),
 
-      const lastUser =
-        updatedItem.completedBy[updatedItem.completedBy.length - 1]
+      onSocketEvent("new_discussion_message", (message) => {
+        addMessage(message);
+      }),
 
-      if (updatedItem.completedBy.length > 0 && lastUser?._id !== user?._id) {
-        toast.success(`${lastUser?.name} completed: ${updatedItem.title}`)
-      }
-    })
-
-    socket.on("expense_added", (newExpense) => {
-      addExpenseToDashboard(newExpense)
-
-      toast.success(`New expense: ${newExpense.title} (${newExpense.amount})`)
-    })
-
-    socket.on("new_discussion_message", (message) => {
-    addMessage(message);
-    // scrollToBottom(); // Function to snap view to latest message
-  });
-
-  socket.on("user_typing", ({ userName, isTyping }) => {
-    setTyping(userName, isTyping);
-  });
+      onSocketEvent("user_typing", ({ userName, isTyping }) => {
+        setTyping(userName, isTyping);
+      }),
+    ]
 
     // 4. Cleanup: Disconnect when leaving the trip details
     return () => {
       console.log(`Leaving Trip: ${tripId}`)
       socket.emit("leave_trip", tripId)
-      socket.off("expense_added")
-      socket.off("activity_added")
-      socket.off("task_toggled")
-      socket.off("expense_added")
+      socket.off("connect", joinRoom)
+      for (const off of offs) off()
       socket.disconnect()
     }
   }, [
     tripId,
-    addTrip,
+    updateTrip,
     setChecklist,
     updateChecklistItem,
     addExpenseToDashboard,

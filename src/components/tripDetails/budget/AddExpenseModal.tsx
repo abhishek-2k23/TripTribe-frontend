@@ -40,6 +40,8 @@ import useTripDetailsStore from "@/store/useTripDetails"
 import useMyTripStore from "@/store/useMyTrip"
 import useBudget from "@/hooks/useBudget"
 import { useEffect } from "react"
+import { EXPENSE_CATEGORIES } from "@/contract"
+import { initials, isOneOf, populated, refId } from "@/lib/refs"
 
 export default function AddExpenseModal() {
   // 1. Use Selectors for performance
@@ -55,8 +57,11 @@ export default function AddExpenseModal() {
   const { addBudget } = useBudget()
 
   const currentTrip = trips.find((t) => t._id === selectedTripId)
-  const members = currentTrip?.members || []
-  const membersIds = members.map((m) => m.user._id)
+  const members = (currentTrip?.members || []).map((m) => ({
+    id: refId(m.user),
+    user: populated(m.user),
+  }))
+  const membersIds = members.map((m) => m.id)
 
   useEffect(() => {
     if (form.splitEqually && membersIds.length > 0) {
@@ -84,14 +89,7 @@ export default function AddExpenseModal() {
     }
   }
 
-  const expenseOptions = [
-    "Food",
-    "Transport",
-    "Activities",
-    "Shopping",
-    "Hotel",
-    "Other",
-  ]
+  const expenseOptions = EXPENSE_CATEGORIES
 
   return (
     <Dialog open={expenseModel} onOpenChange={closeExpenseModel}>
@@ -151,7 +149,12 @@ export default function AddExpenseModal() {
 
           {/* Category + Date */}
           <div className="flex gap-3">
-            <Select value={form.category} onValueChange={setCategory}>
+            <Select
+              value={form.category}
+              onValueChange={(v) => {
+                if (isOneOf(EXPENSE_CATEGORIES, v)) setCategory(v)
+              }}
+            >
               <SelectTrigger>
                 <SelectValue />
               </SelectTrigger>
@@ -192,8 +195,8 @@ export default function AddExpenseModal() {
 
             <SelectContent className="bg-card">
               {members.map((member) => (
-                <SelectItem key={member.user._id} value={member.user._id}>
-                  {member.user.name}
+                <SelectItem key={member.id} value={member.id}>
+                  {member.user?.name}
                 </SelectItem>
               ))}
             </SelectContent>
@@ -218,12 +221,12 @@ export default function AddExpenseModal() {
 
             <div className="flex gap-2 flex-wrap">
               {members.map((member) => {
-                const selected = form.participants.includes(member.user._id)
+                const selected = form.participants.includes(member.id)
 
                 return (
                   <button
-                    key={member.user._id}
-                    onClick={() => toggleMember(member.user._id)}
+                    key={member.id}
+                    onClick={() => toggleMember(member.id)}
                     className={`px-1 py-1 rounded-full border text-sm
                     ${selected ? "bg-primary text-white" : "bg-muted"}
                     `}
@@ -234,12 +237,11 @@ export default function AddExpenseModal() {
                           <TooltipTrigger asChild>
                             <Avatar>
                               <AvatarImage
-                                src={member.user.imageUrl}
-                                alt={member.user.name}
+                                src={member.user?.imageUrl ?? undefined}
+                                alt={member.user?.name ?? undefined}
                               />
                               <AvatarFallback>
-                                {member.user.name.charAt(0) +
-                                  member.user.name.split(" ")[1].charAt(0)}
+                                {initials(member.user?.name)}
                               </AvatarFallback>
                             </Avatar>
                           </TooltipTrigger>

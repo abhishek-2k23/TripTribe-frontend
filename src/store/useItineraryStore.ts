@@ -1,5 +1,6 @@
 // store/useItineraryStore.ts
-import type { ItineraryDay, ItineraryState } from "@/types/itinerary.types"
+import type { ItineraryDay } from "@/contract"
+import type { ItineraryState } from "@/types/itinerary.types"
 import { create } from "zustand"
 
 export const useItineraryStore = create<ItineraryState>((set) => ({
@@ -59,12 +60,6 @@ export const useItineraryStore = create<ItineraryState>((set) => ({
   setType: (v) => set({ type: v }),
   setNotes: (v) => set({ notes: v }),
 
-  // Required by interface but keeping it simple
-  setTimeline: (data: any, sections: any) =>
-    set({ timeline: data, existingSections: sections }),
-  addActivityToTimeline: (newDay: any) =>
-    set((state) => ({ timeline: [...state.timeline, newDay] })),
-
   //sync day for ws
   syncDayPlan: (updatedDay: ItineraryDay) => {
     set((state) => {
@@ -118,10 +113,10 @@ export const useItineraryStore = create<ItineraryState>((set) => ({
         if (day._id !== itineraryId) return day
         return {
           ...day,
-          sections: day.sections.map((sec: any) => ({
+          sections: day.sections.map((sec) => ({
             ...sec,
             activities: sec.activities.filter(
-              (act: any) => act._id !== activityId,
+              (act) => act._id !== activityId,
             ),
           })),
         }

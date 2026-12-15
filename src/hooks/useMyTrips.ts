@@ -1,14 +1,24 @@
-import { useApi } from "../services/api"
+import { apiRoutes, type Trip } from "@/contract"
+import { api, errorMessage } from "../services/api"
 import useMyTripStore from "@/store/useMyTrip"
 import useTripDetailsStore from "@/store/useTripDetails"
 import toast from "react-hot-toast"
 
+/** The "Create New Trip" form. Dates are the `YYYY-MM-DD` values of the date inputs. */
+export interface CreateTripForm {
+  name: string
+  location: string
+  description: string
+  startDate: string
+  endDate: string
+  image: File | null
+}
+
 const useMyTrips = () => {
-  const api = useApi()
   const { setTrip, addTrip, setIsLoading } = useMyTripStore()
   const selectedTripId = useTripDetailsStore((state) => state.selectedTripId)
   const setSelectedTrip = useTripDetailsStore((state) => state.setSelectedTrip)
-  const createTrip = async (tripData: any) => {
+  const createTrip = async (tripData: CreateTripForm): Promise<Trip | undefined> => {
     const toastId = toast.loading("Preparing your trip...")
     try {
       const imageUrl = { url: "", public_id: "" }
@@ -17,43 +27,42 @@ const useMyTrips = () => {
       if (tripData.image instanceof File) {
         toast.loading("Uploading trip cover...", { id: toastId })
 
-        const formData = new FormData()
-        formData.append("file", tripData.image)
-
         try {
           // Using your existing upload-raw route
           // `scope=public` keeps the cover on a permanent URL; without it the upload is stored as an
           // authenticated asset whose URL expires, and `trip.image.url` would go dead in minutes.
-          const uploadRes: any = await api.post("/files/upload-raw?scope=public", formData)
+          const uploadRes = await api.call(apiRoutes.files.uploadRaw, {
+            file: tripData.image,
+            query: { scope: "public" },
+          })
           console.log("cover image upload: ", uploadRes)
           imageUrl.url = uploadRes.data.url
-          imageUrl.public_id = uploadRes.data.publid_id
-        } catch (e:any) {
-          toast.error(e.message || "Failed to upload the cover image. Using dummy image")
+          imageUrl.public_id = uploadRes.data.public_id
+        } catch (e) {
+          toast.error(errorMessage(e, "Failed to upload the cover image. Using dummy image"))
         }
       }
 
       // Phase 2: Create the Trip with the URL
       toast.loading("Finalizing trip details...", { id: toastId })
 
-      const finalTripData = {
-        ...tripData,
-        image: imageUrl || {
-          url: "https://www.freepik.com/free-photo/woman-with-hat-sitting-chairs-beach-beautiful-tropical-beach-woman-relaxing-tropical-beach-koh-nangyuan-island_13250004.htm#fromView=keyword&page=1&position=24&uuid=eedab40b-6627-4d58-8674-c03e419bea50&query=Travel",
-          public_id: "trip_image",
+      const response = await api.call(apiRoutes.trips.create, {
+        body: {
+          name: tripData.name,
+          location: tripData.location,
+          description: tripData.description,
+          startDate: tripData.startDate,
+          endDate: tripData.endDate,
+          image: imageUrl,
         },
-      }
+      })
 
-      const response: any = await api.post("/trips/create", finalTripData)
-
-      if (response.success) {
-        toast.success("Trip created successfully", { id: toastId })
-        addTrip(response.data)
-        return response.data
-      }
-    } catch (error: any) {
+      toast.success("Trip created successfully", { id: toastId })
+      addTrip(response.data)
+      return response.data
+    } catch (error) {
       console.error("Error creating trip:", error)
-      toast.error(error.message || "Failed to create trip", { id: toastId })
+      toast.error(errorMessage(error, "Failed to create trip"), { id: toastId })
       throw error
     }
   }
@@ -61,9 +70,9 @@ const useMyTrips = () => {
     setIsLoading(true)
     console.log("fetching trip")
     try {
-      const response:any = await api.get("/trips/my-trips")
+      const response = await api.call(apiRoutes.trips.myTrips)
       setTrip(response.data)
-    } catch (error:any) {
+    } catch (error) {
       console.error("Error fetching trips:", error)
     } finally {
       setIsLoading(false)
@@ -74,32 +83,27 @@ const useMyTrips = () => {
     const toastId = toast.loading("loading the trip details")
     try {
       console.log(selectedTripId)
-      const res:any = await api.get(`/trips/${tripId}`)
-      if (res.success) {
-        toast.success("Trip data loaded successfully", { id: toastId })
-        setSelectedTrip(res.data)
-      }
+      const res = await api.call(apiRoutes.trips.get, { params: { tripId } })
+      toast.success("Trip data loaded successfully", { id: toastId })
+      setSelectedTrip(res.data)
       console.log(res)
-    } catch (e:any) {
-      console.log(e.message)
-      toast.error(e.message, { id: toastId })
+    } catch (e) {
+      console.log(errorMessage(e))
+      toast.error(errorMessage(e), { id: toastId })
     }
   }
   const joinTrip = async (inviteCode: string) => {
     const toastId = toast.loading("joining the trip")
     try {
-      const response:any = await api.post("/trips/join", { inviteCode })
+      const response = await api.call(apiRoutes.trips.join, { body: { inviteCode } })
       console.log(response)
-      if (response.success) {
-        addTrip(response.data)
-        toast.dismiss(toastId)
-        toast.success("Joined Trip successfully")
-        console.log(response)
-      }
-    } catch (error:any) {
+      addTrip(response.data)
+      toast.dismiss(toastId)
+      toast.success("Joined Trip successfully")
+    } catch (error) {
       console.log("error in joining trips: ", error)
       toast.dismiss(toastId)
-      toast.error(error.message)
+      toast.error(errorMessage(error))
     }
   }
   return {

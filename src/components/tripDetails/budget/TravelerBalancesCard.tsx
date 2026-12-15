@@ -22,7 +22,7 @@ export default function TravelerBalancesCard() {
             <div key={b.user._id} className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Avatar>
-                  <AvatarImage src={b.user.imageUrl} />
+                  <AvatarImage src={b.user.imageUrl ?? undefined} />
                 </Avatar>
 
                 <p className="text-sm">{b.user.name}</p>
