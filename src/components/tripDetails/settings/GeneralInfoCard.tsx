@@ -154,7 +154,13 @@ export default function TripGeneralInfo() {
 /** * Isolated DatePicker component to ensure the
  * Calendar actually opens and state updates correctly.
  */
-function DatePickerItem({ value, onChange, label }: any) {
+interface DatePickerItemProps {
+  value: Date | null
+  onChange: (date: Date | null) => void
+  label: string
+}
+
+function DatePickerItem({ value, onChange, label }: DatePickerItemProps) {
   return (
     <Popover>
       <PopoverTrigger asChild>

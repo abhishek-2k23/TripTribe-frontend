@@ -11,8 +11,16 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button";
 import { Trash2, Loader2 } from "lucide-react";
+import type { Member } from "@/types/setting.types";
 
-export function DeleteMemberConfirm({ member, onConfirm, isDeleting }: any) {
+interface DeleteMemberConfirmProps {
+  member: Member;
+  onConfirm: (userId: string) => void;
+  isDeleting: boolean;
+}
+
+// Not rendered: the backend has no route to remove a member (see CollaborationCard).
+export function DeleteMemberConfirm({ member, onConfirm, isDeleting }: DeleteMemberConfirmProps) {
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>

@@ -1,10 +1,9 @@
 import { Card } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
-import { useTripSettings } from "@/hooks/useSetting"
 
+// Deleting a trip is disabled: the backend has no `DELETE /trips/:tripId` route. (This card isn't
+// mounted anywhere today either.)
 export default function DangerZoneCard(){
-
-  const {deleteTrip} = useTripSettings()
 
   return(
 
@@ -26,7 +25,8 @@ export default function DangerZoneCard(){
 
         <Button
           variant="destructive"
-          onClick={deleteTrip}
+          disabled
+          title="Deleting a trip isn't available yet"
         >
           Delete Trip
         </Button>

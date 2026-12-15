@@ -4,7 +4,8 @@ import { CalendarDays, BadgeCheck, Users } from "lucide-react"
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar"
 import { format } from "date-fns"
 import useAuthStore from "@/store/useAuthStore"
-import type{TripCardProps} from "../../types/trip.types"
+import type { Trip } from "@/contract"
+import { populated, refId } from "@/lib/refs"
 
 
 export default function TripCard({
@@ -14,7 +15,7 @@ export default function TripCard({
   image,
   members = [],
   description
-}: TripCardProps) {
+}: Trip) {
   const backenduser = useAuthStore((state) => state.backendUser)
   const start = new Date(startDate)
   const end = new Date(endDate)
@@ -28,7 +29,7 @@ export default function TripCard({
 
   // logic is safe now because user is guaranteed to be an object
   const isOwner = members.some(
-    (member) => member.user._id === currentUserId && member.role === "owner"
+    (member) => refId(member.user) === currentUserId && member.role === "owner"
   )
 
   return (
@@ -37,7 +38,7 @@ export default function TripCard({
       {/* Image */}
       <div className="relative h-44">
         <img
-          src={image?.url}
+          src={image?.url ?? undefined}
           alt={name}
           className="max-w-64 h-full object-cover"
         />
@@ -89,12 +90,12 @@ export default function TripCard({
           <div className="flex -space-x-2">
             {displayMembers.map((m) => (
               <Avatar
-                key={m.user._id}
+                key={refId(m.user)}
                 className="border-2 border-card"
               >
-                <AvatarImage src={m.user.imageUrl} />
+                <AvatarImage src={populated(m.user)?.imageUrl ?? undefined} />
                 <AvatarFallback>
-                  {m.user.name?.charAt(0)}
+                  {populated(m.user)?.name?.charAt(0)}
                 </AvatarFallback>
               </Avatar>
             ))}

@@ -1,13 +1,13 @@
-import { useApi } from "@/services/api"
+import { apiRoutes, type UserSummary } from "@/contract"
+import { refId } from "@/lib/refs"
+import { api, errorMessage } from "@/services/api"
 import useAuthStore from "@/store/useAuthStore"
 import { useChecklistStore } from "@/store/useCheckListStore"
 import useTripDetailsStore from "@/store/useTripDetails"
 import toast from "react-hot-toast"
-import type { Category } from "@/store/useCheckListStore"
 
 
 const useChecklist = () => {
-  const api = useApi()
   const user = useAuthStore((s) => s.backendUser) // Accessing current logged-in user
   
   const selectedTripId = useTripDetailsStore((s) => s.selectedTripId)
@@ -23,29 +23,28 @@ const useChecklist = () => {
   ) => {
     const td = toast.loading("Adding items to tribe checklist...")
     try {
-      const res:any = await api.post(`/checklist/addItems/${tripId}`, {
-        categoryName,
-        itemNames,
+      const res = await api.call(apiRoutes.checklist.addItems, {
+        params: { tripId },
+        body: {
+          categoryName,
+          itemNames,
+        },
       })
-      if (res.success) {
-        // Backend returns the full categories array
-        setChecklist(res.data.categories)
-        toast.success("Items added successfully!", { id: td })
-      }
-    } catch (e: any) {
-      toast.error(e.response?.data?.message || e.message, { id: td })
+      // Backend returns the full categories array
+      setChecklist(res.data.categories)
+      toast.success("Items added successfully!", { id: td })
+    } catch (e) {
+      toast.error(errorMessage(e), { id: td })
     }
   }
 
   const fetchChecklist = async () => {
     setLoading(true)
     try {
-      const res:any = await api.get(`/checklist/fetchLists/${selectedTripId}`)
-      if (res.success) {
-        console.log(res);
-        setChecklist(res.data.categories)
-      }
-    } catch (e: any) {
+      const res = await api.call(apiRoutes.checklist.forTrip, { params: { tripId: selectedTripId } })
+      console.log(res);
+      setChecklist(res.data.categories)
+    } catch {
       toast.error("Failed to load checklist")
     } finally {
       setLoading(false)
@@ -60,42 +59,41 @@ const useChecklist = () => {
   const previousChecklists = [...checklists];
 
   // 1. OPTIMISTIC UPDATE
-  const updatedChecklists = checklists.map((cat) => {
-    if (cat._id !== categoryId) return cat;
-    return {
-      ...cat,
-      items: cat.items.map((item) => {
-        if (item._id !== itemId) return item;
-
-        // Use fallbacks to ensure type compatibility (string | undefined -> string)
-        const currentUserObj = {
-          _id: user?._id || "", 
-          name: user?.name || "Unknown",
-          imageUrl: user?.imageUrl || "",
-        };
-
-        const newCompletedBy = isChecked
-          ? [...item.completedBy, currentUserObj]
-          : item.completedBy.filter((u) => u._id !== user?._id);
-
-        return { ...item, completedBy: newCompletedBy };
-      }),
+  if (user) {
+    const currentUser: UserSummary = {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      imageUrl: user.imageUrl,
     };
-  });
 
-  // Cast to Category[] if necessary to satisfy the setter
-  setChecklist(updatedChecklists as Category[]);
+    setChecklist(
+      checklists.map((cat) => {
+        if (cat._id !== categoryId) return cat;
+        return {
+          ...cat,
+          items: cat.items.map((item) => {
+            if (item._id !== itemId) return item;
+
+            const newCompletedBy = isChecked
+              ? [...item.completedBy, currentUser]
+              : item.completedBy.filter((u) => refId(u) !== user._id);
+
+            return { ...item, completedBy: newCompletedBy };
+          }),
+        };
+      }),
+    );
+  }
 
   try {
-    const res: any = await api.post(
-      `/checklist/${selectedTripId}/checklist/${categoryId}/items/${itemId}`,
-      { isChecked }
-    );
+    const res = await api.call(apiRoutes.checklist.toggleItem, {
+      params: { tripId: selectedTripId, categoryId, itemId },
+      body: { isChecked },
+    });
 
-    if (res.success) {
-      updateChecklistItem(categoryId, itemId, res.data);
-    }
-  } catch (error: any) {
+    updateChecklistItem(categoryId, itemId, res.data);
+  } catch {
     setChecklist(previousChecklists);
     toast.error("Sync failed. Please try again.");
   }

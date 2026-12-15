@@ -33,6 +33,8 @@ import { CalendarIcon } from "lucide-react";
 import { useItineraryStore } from "@/store/useItineraryStore";
 import { useItinerary } from "@/hooks/useItinerary";
 import { Label } from "@/components/ui/label";
+import { ACTIVITY_TYPES } from "@/contract";
+import { isOneOf } from "@/lib/refs";
 
 
 export default function AddActivityModal() {
@@ -62,15 +64,8 @@ export default function AddActivityModal() {
   const {createActivity} = useItinerary();
 
 
-  const activityTypes = [
-    "Flight",
-    "Hotel",
-    "Food",
-    "Transport",
-    "Sightseeing",
-    "Shopping",
-    "Other",
-  ];
+  // The contract's activity types (this includes "Activity", the form's default).
+  const activityTypes = ACTIVITY_TYPES;
 
   
 
@@ -165,7 +160,12 @@ export default function AddActivityModal() {
 
             <div>
               <label className="text-sm font-medium">Activity Type</label>
-              <Select value={type} onValueChange={setType}>
+              <Select
+                value={type}
+                onValueChange={(v) => {
+                  if (isOneOf(ACTIVITY_TYPES, v)) setType(v)
+                }}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Activity Type" />
                 </SelectTrigger>

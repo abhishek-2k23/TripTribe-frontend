@@ -9,6 +9,7 @@ import useTripDetailsStore from "@/store/useTripDetails"
 import useMyTripStore from "@/store/useMyTrip"
 import useTripSettingsStore from "@/store/useSettingStore"
 import { useEffect } from "react"
+import { populated, refId } from "@/lib/refs"
 
 export default function SettingsPage(){
     // 1. Get IDs and Data from existing stores
@@ -28,18 +29,20 @@ export default function SettingsPage(){
       settings.setStartDate(new Date(trip.startDate));
       settings.setEndDate(new Date(trip.endDate));
       settings.setCoverImage({url: trip.image?.url || "https://images.unsplash.com/photo-1507525428034-b723cf961d3e", public_id: "public_id123"});
-      settings.setTripDescription(trip.description);
+      settings.setTripDescription(trip.description ?? "");
       settings.setTripLocation(trip.location);
 
       // Map TripMember (nested user object) to your Setting's Member structure
-      const formattedMembers = trip.members.map((m) => ({
-        _id: m.user._id,
-        name: m.user.name,
-        email: m.user.email,
-        imageUrl: m.user.imageUrl,
-        
-        role: m.role as "owner" | "editor" | "viewer",
-      }));
+      const formattedMembers = trip.members.map((m) => {
+        const user = populated(m.user);
+        return {
+          _id: refId(m.user),
+          name: user?.name ?? null,
+          email: user?.email ?? null,
+          imageUrl: user?.imageUrl ?? null,
+          role: m.role,
+        };
+      });
 
       settings.setMembers(formattedMembers);
     }
@@ -48,7 +51,14 @@ export default function SettingsPage(){
 
   const handleSave = () => {
     const {tripName, startDate, endDate, members, coverImage} = settings ;
-    saveSettings({tripName, startDate, endDate, members, coverImage});
+    // Dates go as the ISO strings JSON would make of them.
+    saveSettings({
+      tripName,
+      startDate: startDate?.toISOString() ?? null,
+      endDate: endDate?.toISOString() ?? null,
+      members,
+      coverImage,
+    });
   }
   return (
 

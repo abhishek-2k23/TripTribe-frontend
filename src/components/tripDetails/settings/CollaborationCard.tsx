@@ -8,6 +8,8 @@ import {
   SelectValue,
 } from "@/components/ui/select"
 import useTripSettingsStore from "@/store/useSettingStore"
+import { TripRole } from "@/contract"
+import { isOneOf } from "@/lib/refs"
 
 export default function CollaborationCard() {
   const { members, updateMemberRole } = useTripSettingsStore()
@@ -17,10 +19,10 @@ export default function CollaborationCard() {
       <h3 className="font-semibold">Collaboration & Permissions</h3>
 
       {members.map((member) => (
-        <div className="flex items-center justify-between gap-2">
+        <div key={member._id} className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-3">
             <Avatar>
-              <AvatarImage src={member.imageUrl} />
+              <AvatarImage src={member.imageUrl ?? undefined} />
             </Avatar>
             <div className="flex flex-col">
               <p className=" text-md">{member.name}</p>
@@ -31,7 +33,9 @@ export default function CollaborationCard() {
             <Select
               value={member.role}
               disabled={member.role === "owner"}
-              onValueChange={(v) => updateMemberRole(member._id, v as any)}
+              onValueChange={(v) => {
+                if (isOneOf(TripRole.options, v)) updateMemberRole(member._id, v)
+              }}
             >
               <SelectTrigger className="w-28 h-8 text-xs">
                 <SelectValue />
@@ -44,7 +48,9 @@ export default function CollaborationCard() {
                 <SelectItem value="viewer">Viewer</SelectItem>
               </SelectContent>
             </Select>
-            {/* {member.role !== "owner" && (
+            {/* Removing a member is disabled: the backend has no
+                `DELETE /trips/:tripId/members/:userId` route.
+            {member.role !== "owner" && (
               <DeleteMemberConfirm
                 member={member}
                 isDeleting={isDeletingMember === member._id}

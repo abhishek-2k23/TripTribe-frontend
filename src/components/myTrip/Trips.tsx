@@ -7,7 +7,7 @@ import { Button } from "../ui/button"
 import { LucideRefreshCw} from "lucide-react"
 import useMyTrips from "@/hooks/useMyTrips"
 import useTripDetailsStore from "@/store/useTripDetails"
-import type { Trip } from "@/types/trip.types"
+import type { Trip } from "@/contract"
 function Trips() {
   const navigate = useNavigate()
   const trips = useMyTripStore((state) => state.trips)

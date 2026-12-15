@@ -9,6 +9,7 @@ import useTripDetailsStore from "@/store/useTripDetails"
 import { RefreshCwIcon } from "lucide-react"
 import { SettlementSkeleton } from "@/components/shimmerUI/SettlementSkelton"
 import TravelerBalancesCard from "../budget/TravelerBalancesCard"
+import { errorMessage } from "@/services/api"
 
 export default function Budget() {
   const setLoading = useBudgetStore((s) => s.setLoading)
@@ -25,8 +26,8 @@ export default function Budget() {
     try{
       getTripDebts();
       toast.success("Your budget is loaded Successfully", {id: toastId})
-    }catch(e:any){
-      toast.error(e.message);
+    }catch(e){
+      toast.error(errorMessage(e));
     }finally{
       toast.dismiss(toastId);
       setLoading(false);

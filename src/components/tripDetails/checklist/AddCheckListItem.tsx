@@ -7,7 +7,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useChecklistStore } from "@/store/useCheckListStore";
 import useChecklist from '@/hooks/useChecklist';
 
-export function AddChecklistModal({ isOpen, onClose, tripId }: any) {
+interface AddChecklistModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  tripId: string;
+}
+
+export function AddChecklistModal({ isOpen, onClose, tripId }: AddChecklistModalProps) {
   const { checklists } = useChecklistStore();
   const [categoryType, setCategoryType] = useState<string>("");
   const [newCategory, setNewCategory] = useState("");

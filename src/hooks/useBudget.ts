@@ -1,11 +1,12 @@
-import { useApi } from "@/services/api"
+import { apiRoutes, type SplitType } from "@/contract"
+import { api, errorMessage } from "@/services/api"
 import useBudgetStore from "@/store/useBudgetStore"
 import useTripDetailsStore from "@/store/useTripDetails"
+import type { BudgetForm } from "@/types/budget.types"
 import { useState } from "react"
 import toast from "react-hot-toast"
 
 const useBudget = () => {
-  const api = useApi()
   const form = useBudgetStore((state) => state.form)
   const resetForm = useBudgetStore((state) => state.resetForm)
   const closeExpenseModel = useBudgetStore((state) => state.closeExpenseModel)
@@ -18,7 +19,7 @@ const useBudget = () => {
 
   const [isUpdating, setIsUpdating] = useState(false)
 
-  let splitType: "equally" | "selected" | "none"
+  let splitType: SplitType
 
   // Determine split type
   if (form.splitEqually) {
@@ -31,17 +32,23 @@ const useBudget = () => {
   const addBudget = async () => {
     const toastId = toast.loading("wait, adding your expense")
     try {
-      const res:any = await api.post(`/expenses/add/${selectedTripId}`, {
-        selectedTripId,
-        ...form,
-        splitType,
+      // The form's date and notes aren't sent: AddExpenseBody has no field for them.
+      await api.call(apiRoutes.expenses.add, {
+        params: { tripId: selectedTripId },
+        body: {
+          selectedTripId,
+          title: form.title,
+          amount: form.amount,
+          category: form.category,
+          paidBy: form.paidBy,
+          participants: form.participants,
+          splitType,
+        },
       })
-      if (res.success) {
-        toast.success("Your budget added successfully")
+      toast.success("Your budget added successfully")
 
-        resetForm()
-        closeExpenseModel()
-      }
+      resetForm()
+      closeExpenseModel()
     } catch (error) {
       console.log(error)
     } finally {
@@ -49,24 +56,16 @@ const useBudget = () => {
     }
   }
 
-  const fetchBudget = async () => {
-    try {
-      const res = await api.get(`/expenses/summary/${selectedTripId}`)
-      console.log(res)
-    } catch (error) {
-      console.error("Fetch budget error:", error)
-    }
-  }
-
+  // There is no `GET /expenses/balances/:tripId`; the debts route carries the balances.
   const getTravellerBalance = async () => {
     try {
-      const res:any = await api.get(`/expenses/balances/${selectedTripId}`)
+      const res = await api.call(apiRoutes.expenses.debts, { params: { tripId: selectedTripId } })
 
       useBudgetStore.setState({
-        travelerBalances: res.data,
+        travelerBalances: res.data.travelerBalances,
       })
       console.log("get Traveller Balance budget", res)
-    } catch (error:any) {
+    } catch (error) {
       console.error("Traveller balance error:", error)
     }
   }
@@ -74,36 +73,35 @@ const useBudget = () => {
   const settleExpense = async (expenseId: string, userId: string) => {
     const td = toast.loading("Wait, settling your expense");
     try {
-      const res:any = await api.post(`/expenses/settle`, {
-        expenseId,
-        userId,
+      const res = await api.call(apiRoutes.expenses.settle, {
+        body: {
+          expenseId,
+          userId,
+        },
       })
 
-      if(res.success){
-        useBudgetStore.getState().settleDebt(expenseId, userId)
-        toast.success(res.message, {id: td})
-      }
-    } catch (error:any) {
-      toast.error(error.message, {id: td});
+      useBudgetStore.getState().settleDebt(expenseId, userId)
+      toast.success(res.message, {id: td})
+    } catch (error) {
+      toast.error(errorMessage(error), {id: td});
       console.error("Settle expense error:", error)
     }
   }
 
   const getTripDebts = async () => {
     try {
-      const res:any = await api.get(`/expenses/debts/${selectedTripId}`)
+      const res = await api.call(apiRoutes.expenses.debts, { params: { tripId: selectedTripId } })
       console.log("get Trip debts", res)
-      if (res.success) {
-        setBudgetData(res.data)
-      }
-    } catch (error:any) {
+      setBudgetData(res.data)
+    } catch (error) {
       console.error("Get debts error:", error)
     }
   }
 
+  // There is no `GET /expenses/summary/:tripId`; the debts route carries the same totals.
   const getTripBudgetSummary = async () => {
     try {
-      const res:any = await api.get(`/expenses/summary/${selectedTripId}`)
+      const res = await api.call(apiRoutes.expenses.debts, { params: { tripId: selectedTripId } })
       console.log("getTripBudget", res)
       const data = res.data
 
@@ -111,32 +109,33 @@ const useBudget = () => {
         totalDebt: data.totalDebt,
         yourBalance: data.yourBalance,
       })
-    } catch (error:any) {
+    } catch (error) {
       console.error("Budget summary error:", error)
     }
   }
 
 
-  const handleUpdateBudget = async (budgetForm: any) => {
+  const handleUpdateBudget = async (budgetForm: BudgetForm) => {
     if (!selectedTripId) return toast.error("Trip ID is missing")
 
     setIsUpdating(true)
     const toastId = toast.loading("Updating trip budget...")
 
     try {
-      const response:any = await api.patch(`/trips/${selectedTripId}/budget`, {
-        total: budgetForm.total,
-        categories: budgetForm.categories,
+      await api.call(apiRoutes.trips.setBudget, {
+        params: { tripId: selectedTripId },
+        body: {
+          total: budgetForm.total,
+          categories: budgetForm.categories,
+        },
       })
 
-      if (response.success) {
-        toast.success("Budget updated successfully!", { id: toastId })
-        closeBudgetModal()
-        resetBudgetForm();
-      }
-    } catch (error: any) {
+      toast.success("Budget updated successfully!", { id: toastId })
+      closeBudgetModal()
+      resetBudgetForm();
+    } catch (error) {
       console.error("Budget Update Error:", error)
-      toast.error(error.message, { id: toastId })
+      toast.error(errorMessage(error), { id: toastId })
     } finally {
       setIsUpdating(false)
     }
@@ -146,15 +145,13 @@ const useBudget = () => {
     const toastId = toast.loading("Loading budget details")
     setLoading(true);
     try{
-      const res:any = await api.get(`/expenses/budgetDashBoard/${selectedTripId}`);
-      if(res.success){
-        console.log(res);
-        setDashboardData(res.data);
-        toast.success("Budget Loaded successfully", {id: toastId});
-      }
-    }catch(e:any){
+      const res = await api.call(apiRoutes.expenses.budgetDashboard, { params: { tripId: selectedTripId } });
+      console.log(res);
+      setDashboardData(res.data);
+      toast.success("Budget Loaded successfully", {id: toastId});
+    }catch(e){
       console.log(e);
-      toast.error(e.message, {id: toastId});
+      toast.error(errorMessage(e), {id: toastId});
     }finally{
       setLoading(false);
     }
@@ -162,7 +159,6 @@ const useBudget = () => {
 
   return {
     addBudget,
-    fetchBudget,
     getTravellerBalance,
     settleExpense,
     getTripBudgetSummary,

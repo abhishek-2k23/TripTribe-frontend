@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import type { Message } from '@/types/discussion.types';
+import type { Message } from '@/contract';
 
 interface DiscussionState {
   messages: Message[];
@@ -12,7 +12,8 @@ interface DiscussionState {
   setLoading: (loading: boolean) => void;
   
   // Typing Actions
-  updateTypingStatus: (userName: string, isTyping: boolean) => void;
+  /** `userName` is missing when the server relays a `typing_stop`. */
+  updateTypingStatus: (userName: string | null | undefined, isTyping: boolean) => void;
   clearTyping: () => void;
 }
 
@@ -35,6 +36,8 @@ export const useDiscussionStore = create<DiscussionState>((set) => ({
   setLoading: (isLoading) => set({ isLoading }),
 
   updateTypingStatus: (userName, isTyping) => set((state) => {
+    // The server's typing_stop doesn't say who stopped, so it clears the indicator.
+    if (!userName) return isTyping ? state : { typingUsers: [] };
     if (isTyping) {
       // Add user if not already in the list
       if (state.typingUsers.includes(userName)) return state;

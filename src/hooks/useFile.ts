@@ -1,31 +1,26 @@
 import { useFileStore } from "../store/useFileStore";
-import { useApi } from "../services/api";
+import { apiRoutes } from "@/contract";
+import { api, errorMessage } from "../services/api";
 import { toast } from "react-hot-toast";
 import useTripDetailsStore from "@/store/useTripDetails";
 
 export const useFileActions = () => {
-  const api = useApi();
   const tripId = useTripDetailsStore((s) => s.selectedTripId)
   const { setFiles, setUploading, setDialogOpen, files, setTempFileData, tempFileData, setSelectedFile, setFileName, clearFileInfo, fileInfo} = useFileStore();
 
   const handleInitialUpload = async (file: File) => {
     setUploading(true);
-    
-    const formData = new FormData();
-    formData.append("file", file);
-    for (const [key, value] of formData.entries()) {
-  console.log(key, value); 
-}
+
       const td = toast.loading("uploading")
     try {
-      const res:any = await api.post("/files/upload-raw", formData);
+      const res = await api.call(apiRoutes.files.uploadRaw, { file });
       // Open the detail dialog with the Cloudinary response
       
       setFileName(res.data.originalName);
       setDialogOpen(true); 
       setTempFileData(res.data);
       toast.success("Uploaded Successfully", {id: td})
-    } catch (error:any) {
+    } catch (error) {
       toast.error("Upload failed", {id: td});
       console.log(error);
     } finally {
@@ -38,22 +33,20 @@ export const useFileActions = () => {
       return
     }
     try {
-      const payload = {
-        tripId,
-        ...tempFileData,
-        ...fileInfo
-      };
-
-      const res:any = await api.post("/files/finalize", payload);
-      if(res.success){
+      const res = await api.call(apiRoutes.files.finalize, {
+        body: {
+          tripId,
+          ...tempFileData,
+          ...fileInfo,
+        },
+      });
       setFiles([res.data, ...files]);
       setDialogOpen(false);
       setSelectedFile(null);
       clearFileInfo();
       toast.success("File saved!");
-      }
-    } catch (error: any) {
-      toast.error(error?.message || "Failed to save details");
+    } catch (error) {
+      toast.error(errorMessage(error, "Failed to save details"));
     }
   };  
 

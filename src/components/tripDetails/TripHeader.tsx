@@ -3,7 +3,8 @@ import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { CalendarDays, MapPin } from "lucide-react";
 import { format } from "date-fns";
 import useAuthStore from '@/store/useAuthStore';
-import type { Trip } from "@/types/trip.types";
+import type { Trip } from "@/contract";
+import { populated, refId } from "@/lib/refs";
 import InviteButton from "./InviteButton";
 import useTripDetailsStore from "@/store/useTripDetails";
 
@@ -19,11 +20,11 @@ export default function TripHeader({name, startDate, endDate, description, membe
   
   const selectedTrip = useTripDetailsStore((state) => state.selectedTrip);
 
-  const member = selectedTrip?.members.filter((m) => m.user._id === backendUser?._id)[0];
+  const member = selectedTrip?.members.find((m) => refId(m.user) === backendUser?._id);
 
     const  currentUserId = currentUser?._id;
     const isOwner = members.some(
-    (member) => member.user._id === currentUserId && member.role === "owner"
+    (member) => refId(member.user) === currentUserId && member.role === "owner"
   )
 
   const fallbackImage = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e";
@@ -82,12 +83,12 @@ export default function TripHeader({name, startDate, endDate, description, membe
         <div className="flex -space-x-3">
           {displayMembers.map((member) => (
             <Avatar
-              key={member.user._id}
+              key={refId(member.user)}
               className="h-9 w-9 border-2 border-white"
             >
-              <AvatarImage src={member.user.imageUrl} />
+              <AvatarImage src={populated(member.user)?.imageUrl ?? undefined} />
               <AvatarFallback>
-                {member.user.name?.charAt(0)}
+                {populated(member.user)?.name?.charAt(0)}
               </AvatarFallback>
             </Avatar>
           ))}

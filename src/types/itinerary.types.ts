@@ -1,52 +1,11 @@
-export interface ActivityComment {
-  _id: string;
-  user: {
-    _id: string;
-    name: string;
-    imageUrl: string;
-  };
-  text: string;
-  createdAt: string;
-}
+// Client-only state for the itinerary tab. Itinerary data is the contract's `ItineraryDay`.
+import type { ActivityType, ItineraryDay } from "@/contract"
 
-export interface Activity {
-  _id: string;
-  title: string;
-  time: string;
-  location: string;
-  type: "Flight" | "Hotel" | "Food" | "Sightseeing" | "Activity" | "Other";
-  notes: string;
-  attachment: string | null;
-  isDone: boolean;
-  comments: any[]; // Matches your schema's internal discussion array
-  createdAt: string;
-  updatedAt: string;
-}
-
-export interface ItineraryDay {
-  _id: string;
-  trip: string;
-  date: string; 
-  sections: {
-    section: string;
-    activities: Activity[];
-    _id: string;
-  }[];
-}
-
-export interface GetItineraryResponse {
-  success: boolean;
-  count: number;
-  data: {
-    itinerary: ItineraryDay[];
-    existingSections: string[];
-  };
-}
 export interface ItineraryState {
   // UI State
   isAddActivityOpen: boolean;
   loading: boolean;
-  
+
   // The Main Data Array (Single State)
   timeline: ItineraryDay[];
   existingSections: string[];
@@ -58,15 +17,15 @@ export interface ItineraryState {
   title: string;
   time: string;
   location: string;
-  type: string;
+  type: ActivityType;
   notes: string;
 
   // Actions
   openModal: () => void;
   closeModal: () => void;
   setLoading: (v: boolean) => void;
-  addActivity: (itinerary: ItineraryDay, sections: any[]) => void;
-  
+  addActivity: (itinerary: ItineraryDay[], sections: string[]) => void;
+
   // Form Setters
   setSectionTitle: (v: string) => void;
   setCustomSection: (v: string) => void;
@@ -74,9 +33,9 @@ export interface ItineraryState {
   setTitle: (v: string) => void;
   setTime: (v: string) => void;
   setLocation: (v: string) => void;
-  setType: (v: string) => void;
+  setType: (v: ActivityType) => void;
   setNotes: (v: string) => void;
-  syncDayPlan: (v: any) => void;
+  syncDayPlan: (v: ItineraryDay) => void;
 
   resetForm : () => void;
   addLocalSection: (v: string) => void

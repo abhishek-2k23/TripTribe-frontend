@@ -1,4 +1,5 @@
-import { useFileStore } from "@/store/useFileStore"
+import { FILE_FILTERS, useFileStore } from "@/store/useFileStore"
+import { isOneOf } from "@/lib/refs"
 import { useFileActions } from "@/hooks/useFile"
 import { Button } from "@/components/ui/button"
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs"
@@ -6,15 +7,8 @@ import { UploadCloud, FileText, X, Loader2 } from "lucide-react"
 import { FileDetailDialog } from "../files/FileDetailsDialog"
 import { FileCard } from "../files/FileCard"
 
-const CATEGORIES = [
-  "All",
-  "Bookings",
-  "Tickets",
-  "Photos",
-  "Guides",
-  "TXT",
-  "DOCUMENTS",
-]
+// "All" plus the contract's file categories (the server rejects any other).
+const CATEGORIES = FILE_FILTERS
 
 export default function File() {
   const { files, isUploading } = useFileStore()
@@ -150,7 +144,13 @@ export default function File() {
       </div>
 
       {/* Category Tabs */}
-      <Tabs defaultValue="All" onValueChange={setActiveTab} className="w-full">
+      <Tabs
+        defaultValue="All"
+        onValueChange={(v) => {
+          if (isOneOf(FILE_FILTERS, v)) setActiveTab(v)
+        }}
+        className="w-full"
+      >
         <TabsList className="bg-transparent gap-4">
           {CATEGORIES.map((cat) => (
             <TabsTrigger

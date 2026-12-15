@@ -16,6 +16,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useFileActions } from "@/hooks/useFile";
+import type { TripFile } from "@/contract";
+import { populated } from "@/lib/refs";
 
 const getFileIcon = (type: string = "") => {
   const t = type.toLowerCase();
@@ -30,14 +32,15 @@ const getFileIcon = (type: string = "") => {
   return <FileText className="h-6 w-6 text-blue-500" />;
 };
 
-export function FileCard({ file }: { file: any }) {
+export function FileCard({ file }: { file: TripFile }) {
+   const uploadedBy = populated(file.uploadedBy);
    const {handleDownload, handlePreview} = useFileActions();
 
   return (
     <div className="bg-white border rounded-3xl p-6 shadow-sm flex flex-col justify-between h-64 hover:shadow-md transition-shadow">
       <div className="flex justify-between items-start">
         <div className={`p-3 rounded-xl ${file?.fileExtension?.includes('pdf') ? 'bg-red-50' : 'bg-blue-50'}`}>
-          {getFileIcon(file.fileExtension || file.fileType)}
+          {getFileIcon(file.fileExtension || file.fileType || "")}
         </div>
         
         <DropdownMenu>
@@ -47,11 +50,11 @@ export function FileCard({ file }: { file: any }) {
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-40 rounded-xl shadow-lg border-slate-100 bg-white">
-            <DropdownMenuItem onClick={ () => handlePreview(file?.url)} className="cursor-pointer py-2">
+            <DropdownMenuItem onClick={ () => handlePreview(file.url ?? "")} className="cursor-pointer py-2">
               <Eye className="mr-2 h-4 w-4 text-slate-500" />
               <span className="text-sm font-medium">Preview</span>
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => handleDownload(file?.url, file?.name)} className="cursor-pointer py-2">
+            <DropdownMenuItem onClick={() => handleDownload(file.url ?? "", file.name)} className="cursor-pointer py-2">
               <Download className="mr-2 h-4 w-4 text-slate-500" />
               <span className="text-sm font-medium">Download</span>
             </DropdownMenuItem>
@@ -69,19 +72,19 @@ export function FileCard({ file }: { file: any }) {
             day: 'numeric', 
             year: 'numeric' 
           })} 
-          • {(file.size / 1024).toFixed(1)} KB
+          • {((file.size ?? 0) / 1024).toFixed(1)} KB
         </p>
       </div>
 
       <div className="flex items-center gap-2 pt-4 border-t border-slate-50">
         <Avatar className="h-6 w-6">
-          <AvatarImage src={file.uploadedBy?.imageUrl} />
+          <AvatarImage src={uploadedBy?.imageUrl ?? undefined} />
           <AvatarFallback className="bg-slate-100 text-[10px]">
-            {file.uploadedBy?.name?.[0]}
+            {uploadedBy?.name?.[0]}
           </AvatarFallback>
         </Avatar>
         <span className="text-xs font-medium text-slate-600 truncate">
-          {file.uploadedBy?.name}
+          {uploadedBy?.name}
         </span>
       </div>
     </div>
