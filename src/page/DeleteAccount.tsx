@@ -1,6 +1,5 @@
-import { useClerk, useUser } from "@clerk/clerk-react"
 import { CircleCheck, TriangleAlert } from "lucide-react"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import toast from "react-hot-toast"
 import { Link } from "react-router-dom"
 
@@ -8,7 +7,9 @@ import LegalShell from "@/components/legal/LegalShell"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { DELETION_EFFECTS, LEGAL_CONTACT_EMAIL } from "@/content/legal"
-import { useApi } from "@/services/api"
+import { apiRoutes } from "@/contract"
+import { api, errorMessage } from "@/services/api"
+import useAuthStore from "@/store/useAuthStore"
 
 const CONFIRM_WORD = "DELETE"
 
@@ -18,32 +19,37 @@ const CONFIRM_WORD = "DELETE"
  * can delete right here with a typed confirmation.
  */
 export default function DeleteAccount() {
-  const { isLoaded, isSignedIn, user } = useUser()
-  const { signOut } = useClerk()
-  const api = useApi()
+  const isSignedIn = useAuthStore((s) => s.status === "signedIn")
+  const user = useAuthStore((s) => s.backendUser)
+  const setBackendUser = useAuthStore((s) => s.setBackendUser)
+  const signOut = useAuthStore((s) => s.signOut)
 
   const [confirmText, setConfirmText] = useState("")
   const [deleting, setDeleting] = useState(false)
   const [deleted, setDeleted] = useState(false)
+
+  // This page is outside the dashboard, so the user may not be loaded yet: fetch it to show who is
+  // signed in. A 401 signs out, and the page then shows the signed-out instructions.
+  useEffect(() => {
+    if (!isSignedIn || user) return
+    api
+      .call(apiRoutes.users.sync)
+      .then((res) => setBackendUser(res.data))
+      .catch((error: unknown) => console.error("Sync failed:", errorMessage(error)))
+  }, [isSignedIn, user, setBackendUser])
 
   const handleDelete = async () => {
     if (confirmText !== CONFIRM_WORD || deleting) return
     setDeleting(true)
     const toastId = toast.loading("Deleting your account...")
     try {
-      // Someone who signed in but never opened the dashboard has no Trip Tribe record yet, and the
-      // delete route needs one to find their sign-in account. Sync creates it if missing.
-      await api.post("/users/sync")
-      await api.delete("/users/me")
+      await api.call(apiRoutes.users.deleteMe)
       toast.success("Your account has been deleted", { id: toastId })
       setDeleted(true)
-      try {
-        await signOut()
-      } catch {
-        // The sign-in account no longer exists, so there may be no session left to end.
-      }
+      // The account is gone, so the session token is useless: forget it and everything loaded.
+      signOut()
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : "Couldn't delete your account", { id: toastId })
+      toast.error(errorMessage(error, "Couldn't delete your account"), { id: toastId })
     } finally {
       setDeleting(false)
     }
@@ -71,7 +77,7 @@ export default function DeleteAccount() {
           </ul>
         </section>
 
-        {!isLoaded ? null : deleted ? (
+        {deleted ? (
           <section className="flex items-start gap-3 rounded-2xl border border-green-200 bg-green-50 p-6 text-green-800">
             <CircleCheck className="mt-0.5 h-5 w-5 shrink-0" />
             <div className="space-y-1">
@@ -84,7 +90,7 @@ export default function DeleteAccount() {
             <p className="text-sm text-muted-foreground">
               Signed in as{" "}
               <span className="font-semibold text-foreground">
-                {user?.primaryEmailAddress?.emailAddress ?? user?.fullName}
+                {user?.email ?? user?.name ?? "your account"}
               </span>
               .
             </p>

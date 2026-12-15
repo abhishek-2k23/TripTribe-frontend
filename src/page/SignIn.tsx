@@ -1,22 +1,104 @@
-import {Compass, Users, Globe, Map, Copyright } from "lucide-react";
-import { useSignIn } from '@clerk/clerk-react';
-import toast from "react-hot-toast";
-import { Button } from "@/components/ui/button";
-import heroImage from "@/assets/hero-adventure.jpg";
-import { Link } from "react-router-dom";
+/**
+ * Sign in — email and password against the backend's own `POST /auth/login` and
+ * `/auth/register`. One page does both: "Create an account" adds the name field and switches the
+ * endpoint. There is no email verification yet — an account works as soon as it's created.
+ *
+ * Field messages come from the contract's LoginBody / RegisterBody schemas, the same ones the
+ * server validates with. They appear after the first submit, then track the fields as they're
+ * corrected.
+ */
+
+import { useState, type FormEvent } from "react"
+import { Compass, Users, Globe, Map, Copyright, Eye, EyeOff, Loader2 } from "lucide-react"
+import toast from "react-hot-toast"
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom"
+import type { z } from "zod"
+
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import heroImage from "@/assets/hero-adventure.jpg"
+import { LoginBody, MIN_PASSWORD_LENGTH, RegisterBody } from "@/contract"
+import { errorMessage } from "@/services/api"
+import useAuthStore from "@/store/useAuthStore"
+
+type Mode = "signIn" | "signUp"
+type Field = "name" | "email" | "password"
+type FieldErrors = Partial<Record<Field, string>>
+
+/** The first message the schema gives for each field. */
+function fieldErrors(error: z.ZodError): FieldErrors {
+  const errors: FieldErrors = {}
+  for (const issue of error.issues) {
+    const field = issue.path[0]
+    if ((field === "name" || field === "email" || field === "password") && !errors[field]) {
+      errors[field] = issue.message
+    }
+  }
+  return errors
+}
+
+function validate(mode: Mode, name: string, email: string, password: string): FieldErrors {
+  const result =
+    mode === "signUp"
+      ? RegisterBody.safeParse({ name, email, password })
+      : LoginBody.safeParse({ email, password })
+  return result.success ? {} : fieldErrors(result.error)
+}
+
+/** Where ProtectedLayout sent us from, so signing in lands back there. */
+function returnPath(state: unknown): string {
+  if (typeof state === "object" && state !== null && "from" in state && typeof state.from === "string") {
+    return state.from
+  }
+  return "/home"
+}
 
 const SignIn = () => {
-  const { isLoaded, signIn } = useSignIn();
+  const navigate = useNavigate()
+  const location = useLocation()
+  const status = useAuthStore((s) => s.status)
+  const signIn = useAuthStore((s) => s.signIn)
+  const signUp = useAuthStore((s) => s.signUp)
 
-  const signInWithGoogle = () => {
-    if (!isLoaded) return;
-    toast.loading('Signing in...');
-    return signIn.authenticateWithRedirect({
-      strategy: 'oauth_google',
-      redirectUrl: '/sso-callback',
-      redirectUrlComplete: '/home',
-    });
-  };
+  const [mode, setMode] = useState<Mode>("signIn")
+  const [name, setName] = useState("")
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [showPassword, setShowPassword] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const [busy, setBusy] = useState(false)
+
+  const isSignUp = mode === "signUp"
+  const errors = submitted ? validate(mode, name, email, password) : {}
+
+  if (status === "signedIn" && !busy) {
+    return <Navigate to={returnPath(location.state)} replace />
+  }
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (busy) return
+    setSubmitted(true)
+    if (Object.keys(validate(mode, name, email, password)).length > 0) return
+
+    setBusy(true)
+    const toastId = toast.loading(isSignUp ? "Creating your account..." : "Signing in...")
+    try {
+      if (isSignUp) await signUp({ name, email, password })
+      else await signIn({ email, password })
+      toast.dismiss(toastId)
+      navigate(returnPath(location.state), { replace: true })
+    } catch (error) {
+      toast.error(errorMessage(error), { id: toastId })
+      setBusy(false)
+    }
+  }
+
+  const switchMode = () => {
+    setMode(isSignUp ? "signIn" : "signUp")
+    setSubmitted(false)
+  }
+
   return (
     <div className="flex min-h-screen flex-col lg:flex-row">
       {/* Left Panel - Login */}
@@ -31,24 +113,86 @@ const SignIn = () => {
 
         {/* Login Content */}
         <div className="my-8 flex-1 flex flex-col justify-center">
-          <h1 className="text-3xl font-bold text-foreground">Welcome Back</h1>
+          <h1 className="text-3xl font-bold text-foreground">
+            {isSignUp ? "Create your account" : "Welcome Back"}
+          </h1>
           <p className="mt-2 text-muted-foreground">
-            Join your tribe and start planning your next adventure.
+            {isSignUp
+              ? "Join your tribe and start planning your next adventure."
+              : "Sign in to pick up where you left off."}
           </p>
 
-          <Button
-            variant="outline"
-            onClick={signInWithGoogle}
-            className="mt-8 w-full gap-3 rounded-full border-border py-6 text-foreground hover:bg-muted"
-          >
-            <svg className="h-5 w-5" viewBox="0 0 24 24">
-              <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z" fill="#4285F4" />
-              <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853" />
-              <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" fill="#FBBC05" />
-              <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335" />
-            </svg>
-            Continue with Google
-          </Button>
+          <form onSubmit={submit} noValidate className="mt-8 flex flex-col gap-4">
+            {isSignUp && (
+              <FormField error={errors.name}>
+                <Input
+                  placeholder="Your name"
+                  aria-label="Your name"
+                  aria-invalid={errors.name ? true : undefined}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  autoComplete="name"
+                  disabled={busy}
+                  className="h-12 rounded-full px-5"
+                />
+              </FormField>
+            )}
+
+            <FormField error={errors.email}>
+              <Input
+                type="email"
+                placeholder="Email"
+                aria-label="Email"
+                aria-invalid={errors.email ? true : undefined}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                autoComplete={isSignUp ? "email" : "username"}
+                disabled={busy}
+                className="h-12 rounded-full px-5"
+              />
+            </FormField>
+
+            <FormField error={errors.password}>
+              <div className="relative">
+                <Input
+                  type={showPassword ? "text" : "password"}
+                  placeholder={isSignUp ? `Password (at least ${MIN_PASSWORD_LENGTH} characters)` : "Password"}
+                  aria-label="Password"
+                  aria-invalid={errors.password ? true : undefined}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  autoComplete={isSignUp ? "new-password" : "current-password"}
+                  disabled={busy}
+                  className="h-12 rounded-full px-5 pr-12"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword((shown) => !shown)}
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
+                >
+                  {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                </button>
+              </div>
+            </FormField>
+
+            <Button type="submit" variant="hero" disabled={busy} className="mt-2 w-full py-6">
+              {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+              {isSignUp ? "Create account" : "Sign in"}
+            </Button>
+          </form>
+
+          <p className="mt-4 text-center text-sm text-muted-foreground">
+            {isSignUp ? "Already have an account? " : "New to Trip Tribe? "}
+            <button
+              type="button"
+              onClick={switchMode}
+              disabled={busy}
+              className="font-semibold text-primary hover:underline"
+            >
+              {isSignUp ? "Sign in" : "Create an account"}
+            </button>
+          </p>
 
           <p className="mt-4 text-center text-xs text-muted-foreground">
             By continuing, you agree to Trip Tribe's{" "}
@@ -125,5 +269,14 @@ const SignIn = () => {
     </div>
   );
 };
+
+function FormField({ error, children }: { error: string | undefined; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col gap-1">
+      {children}
+      {error && <p className="px-5 text-xs text-destructive">{error}</p>}
+    </div>
+  )
+}
 
 export default SignIn;

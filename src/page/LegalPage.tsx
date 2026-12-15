@@ -1,5 +1,5 @@
 import LegalShell from "@/components/legal/LegalShell"
-import type { LegalDocument } from "@/content/legal"
+import type { LegalDocumentContent as LegalDocument } from "@/content/legal"
 
 /** Public page for the Privacy Policy and Terms of Service. The copy lives in content/legal.ts. */
 export default function LegalPage({ document }: { document: LegalDocument }) {
